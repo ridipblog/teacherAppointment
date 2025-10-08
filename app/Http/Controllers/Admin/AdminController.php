@@ -15,6 +15,7 @@ use App\Models\Operator\SchoolVacency;
 use App\Models\Operator\VacencyDetails;
 use App\Models\User;
 use App\Support\Reuseable;
+use Barryvdh\DomPDF\Facade\Pdf;
 use BugLock\rolePermissionModule\Models\UserRoles;
 use Error;
 use Exception;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class AdminController extends Controller
 {
@@ -857,6 +859,71 @@ class AdminController extends Controller
             return response()->json([
                 'resData' => $resData
             ]);
+        }
+    }
+
+    // *** Generate all pdfs ***
+    public function generateAllPdfs(Request $request)
+    {
+         ini_set('max_execution_time', 0); // 0 = unlimited
+    ini_set('memory_limit', '1024M'); // optional: increase memory
+        $resData = [
+            'statusCode' => 400,
+            'message' => null
+        ];
+        $candidates = null;
+        try {
+            $candidates = CandidateData::query()->with([
+                'vacency_details' => function ($query) {
+                    $query->select(
+                        'id',
+                        'schoolCode',
+                        'replcedPersion'
+                    );
+                },
+                'vacency_details.school_vacency' => function ($query) {
+                    $query->select(
+                        'id',
+                        'schoolName',
+                        'schoolCode',
+                        'vacencyCategory',
+                        'medium'
+                    );
+                }
+            ])
+                ->where([
+                    ['isAllocated', 1],
+                    ['active', 1]
+                ])->get();
+            
+
+            foreach ($candidates as $candDetails) {
+                // Choose view based on post type
+                $view = ($candDetails->post ?? 0) == 1 ? 'pdf.auto_apl_ug' : 'pdf.auto_apl_pg';
+                $folder = ($candDetails->post ?? 0) == 1 ? 'ug' : 'pg';
+
+                // Generate the PDF
+                $pdf = Pdf::loadView($view, compact('candDetails'));
+                $pdf->setPaper('legal', 'portrait');
+
+                // Create a unique filename
+                $fileName = 'candidate-' . ($candDetails->rollNumber ?? 'unknown') . '.pdf';
+
+                // Save to storage/app/public/candidate_pdfs/
+                Storage::disk('public')->put('candidate_pdfs/' . $folder . '/' . $fileName, $pdf->output());
+            }
+
+            // if (($candDetails->post ?? 0) == 1) {
+            //     // $pdf = Pdf::loadView('pdf.apl_ug', compact('candDetails'));
+            //     return view('pdf.apl_ug', compact('candDetails'));
+            // } else {
+            //     // $pdf = Pdf::loadView('pdf.apl_pg', compact('candDetails'));
+            //     return view('pdf.apl_pg', compact('candDetails'));
+            // }
+            // $pdf->setPaper('legal', 'portrait');
+            // return $pdf->stream('candidate-' . ($candDetails->rollNumber ?? '00000') . '.pdf');
+        } catch (Exception $err) {
+            dd($err);
         }
     }
 }

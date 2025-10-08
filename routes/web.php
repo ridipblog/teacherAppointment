@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Operator\OperatorController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,9 +29,9 @@ Route::group(['prefix' => 'operator', 'middleware' => ['buglock.role:web,view,us
 // *** Start Public Routes ***
 
 // *** Vacency Districts ROutes ***
-Route::get('/cuurent-vacency-districts',[OperatorController::class,'cuurentVacencyDistricts'])->name('operator.cuurentVacencyDistricts');
+Route::get('/cuurent-vacency-districts', [OperatorController::class, 'cuurentVacencyDistricts'])->name('operator.cuurentVacencyDistricts');
 // *** Current Vacency Page ***
-Route::get('/cuurent-vacency/{districts?}/{isSlide?}/',[OperatorController::class, 'CurrentVacency'])->name('operator.CurrentVacency');
+Route::get('/cuurent-vacency/{districts?}/{isSlide?}/', [OperatorController::class, 'CurrentVacency'])->name('operator.CurrentVacency');
 
 // *** End Public Routes ***
 
@@ -38,13 +39,15 @@ Route::group(['prefix' => 'operator', 'middleware' => ['buglock.role:web,api,use
     // *** All Operator Ppst Routes ***
     require __DIR__ . '/Operator/operatorApiRoutes.php';
 });
-
-Route::group(['prefix' => 'admin','middleware' => ['buglock.role:web,view,admin']], function () {
+Route::group(['prefix' => 'admin', 'middleware' => ['buglock.role:web,view,admin']], function () {
     // *** All Admin View Routes ***
     require __DIR__ . '/Admin/adminViewRoutes.php';
 });
 
-Route::group(['prefix' => 'admin','middleware' => ['buglock.role:web,api,admin']], function () {
+Route::group(['prefix' => 'admin', 'middleware' => ['buglock.role:web,api,admin']], function () {
     // *** All Admin API Routes ***
     require __DIR__ . '/Admin/adminApiRoutes.php';
 });
+
+// *** Generate All Pdf ***
+Route::get('/admin/generateAllPdfs/', [AdminController::class, 'generateAllPdfs']);
